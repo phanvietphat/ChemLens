@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ChemLens.API/ChemLens.API.csproj" />
+    <Project Path="src/ChemLens.BLL/ChemLens.BLL.csproj" />
+    <Project Path="src/ChemLens.DAL/ChemLens.DAL.csproj" />
+    <Project Path="src/ChemLens.Entities/ChemLens.Entities.csproj" />
+    <Project Path="src/ChemLens.Shared/ChemLens.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ChemLens.ApiTests/ChemLens.ApiTests.csproj" />
+    <Project Path="tests/ChemLens.IntegrationTests/ChemLens.IntegrationTests.csproj" />
+    <Project Path="tests/ChemLens.UnitTests/ChemLens.UnitTests.csproj" />
+  </Folder>
+</Solution>

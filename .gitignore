@@ -1,0 +1,73 @@
+# =====================================================================
+# Markdown Documentation Rules
+# Ignore AGENTS.md, ROADMAP.md, and nested README.md files,
+# while keeping the root README.md tracked in Git.
+# =====================================================================
+AGENTS.md
+**/AGENTS.md
+ROADMAP.md
+**/ROADMAP.md
+**/README.md
+!/README.md
+
+# =====================================================================
+# .NET / Visual Studio / Rider (Backend)
+# =====================================================================
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+publish/
+
+# Secrets & Environment Settings (.NET)
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+
+# =====================================================================
+# Node.js / Next.js / pnpm (Frontend)
+# =====================================================================
+node_modules/
+.pnpm-store/
+.next/
+out/
+build/
+dist/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment Variables (Frontend)
+.env
+.env*.local
+!.env.example
+
+# =====================================================================
+# IDEs, OS & Temporary Files
+# =====================================================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.temp
+*.bak
+AI_files/

@@ -1,0 +1,6 @@
+@ChemLens.API_HostAddress = http://localhost:5098
+
+GET {{ChemLens.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
