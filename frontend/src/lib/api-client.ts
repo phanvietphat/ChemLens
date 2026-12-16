@@ -1,0 +1,64 @@
+import type { ApiResponse } from "@/types/chemlens";
+
+const apiBaseUrl =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "";
+
+type RequestOptions = Omit<RequestInit, "body" | "headers"> & {
+  body?: unknown;
+  headers?: Record<string, string>;
+  token?: string;
+};
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiResponse<T>> {
+  const { body, headers = {}, token, ...requestOptions } = options;
+  const requestHeaders: Record<string, string> = {
+    Accept: "application/json",
+    ...headers,
+  };
+
+  if (body !== undefined) {
+    requestHeaders["Content-Type"] = "application/json";
+  }
+  if (token) {
+    requestHeaders.Authorization = `Bearer ${token}`;
+  }
+
+  if (!apiBaseUrl) {
+    return {
+      success: false,
+      data: null,
+      message: "API base URL is not configured.",
+    };
+  }
+
+  try {
+    const response = await fetch(`${apiBaseUrl}${path}`, {
+      ...requestOptions,
+      headers: requestHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    const payload = (await response.json()) as ApiResponse<T>;
+    if (!response.ok) {
+      return {
+        ...payload,
+        success: false,
+        message: payload.message ?? `Request failed (${response.status}).`,
+      };
+    }
+    return payload;
+  } catch {
+    return {
+      success: false,
+      data: null,
+      message: "Unable to reach the ChemLens API.",
+    };
+  }
+}
+
+export function getApiBaseUrl(): string {
+  return apiBaseUrl;
+}
