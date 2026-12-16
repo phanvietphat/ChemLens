@@ -245,6 +245,7 @@ export interface AssessmentBatchDto {
   topicId?: number | null;
   lessonId?: number | null;
   grade?: number | null;
+  ownerUserId?: number | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -259,6 +260,91 @@ export interface ProvisionStudentRequest {
   batchId?: number | null;
 }
 
+export type TeachingContentType = "lesson" | "entry" | "quiz";
+
+export interface LessonCreateRequest {
+  topicId: number;
+  titleVi: string;
+  titleEn: string;
+  slug?: string | null;
+  grade?: number | null;
+  summaryVi?: string | null;
+  summaryEn?: string | null;
+  analogy?: AnalogyJson | null;
+  steps?: LessonStepJson[] | null;
+  visualScene?: VisualSceneJson | null;
+  media?: MediaJson | null;
+  isPublished: boolean;
+}
+
+export interface KnowledgeEntryCreateRequest {
+  entryType: EntryType;
+  titleVi: string;
+  titleEn: string;
+  slug?: string | null;
+  summaryVi?: string | null;
+  summaryEn?: string | null;
+  formula?: string | null;
+  imageUrl?: string | null;
+  videoEmbedUrl?: string | null;
+  extraData?: ExtraDataJson | null;
+  isPublished: boolean;
+}
+
+export interface QuizCreateRequest {
+  lessonId?: number | null;
+  topicId?: number | null;
+  promptVi: string;
+  promptEn?: string | null;
+  interactionType: "mcq" | "matching" | "fill_blank" | "mini_lab";
+  difficulty: DifficultyLevel;
+  interactionConfigJson: string;
+  correctAnswerJson: string;
+  hintVi?: string | null;
+  hintEn?: string | null;
+  feedbackVi?: string | null;
+  feedbackEn?: string | null;
+  points: number;
+  isPublished: boolean;
+}
+
+export interface AssessmentBatchCreateRequest {
+  name: string;
+  topicId?: number | null;
+  lessonId?: number | null;
+  grade?: number | null;
+  isActive: boolean;
+}
+
+export interface StaffCreateRequest {
+  username: string;
+  email: string;
+  password: string;
+  role: "Teacher" | "Admin";
+  fullName?: string | null;
+}
+
+export interface PermissionDto {
+  id: number;
+  key: string;
+  descriptionVi?: string | null;
+  descriptionEn?: string | null;
+}
+
+export interface RolePermissionDto {
+  roleId: number;
+  permissionId: number;
+  permission?: PermissionDto | null;
+}
+
+export interface RoleDto {
+  id: number;
+  name: string;
+  descriptionVi?: string | null;
+  descriptionEn?: string | null;
+  rolePermissions?: RolePermissionDto[] | null;
+}
+
 export interface AssessmentAggregateDto {
   stage: "pre_test" | "post_test";
   attemptCount: number;
@@ -269,4 +355,13 @@ export interface AssessmentAggregateDto {
 export interface LearningInteractionMetricDto {
   interactionType: string;
   count: number;
+}
+
+export interface SkknSummaryDto {
+  topicId?: number | null;
+  lessonId?: number | null;
+  batchId?: number | null;
+  assessments?: AssessmentAggregateDto[] | null;
+  interactionCount?: number | null;
+  learningInteractions?: LearningInteractionMetricDto[] | null;
 }
