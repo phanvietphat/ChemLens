@@ -1,0 +1,272 @@
+export type ApiResponse<T> = {
+  success: boolean;
+  data?: T | null;
+  message?: string | null;
+  errors?: Record<string, string[]> | null;
+};
+
+export type RoleCode = "Guest" | "Student" | "Teacher" | "Admin";
+export type EntryType =
+  | "element"
+  | "term"
+  | "compound_or_substance"
+  | "reaction_or_process"
+  | "lab_tool_or_method"
+  | "property_or_law";
+export type AssessmentStage = "practice" | "pre_test" | "post_test";
+export type DifficultyLevel = "foundation" | "intermediate" | "advanced";
+export type InteractionType =
+  | "mcq"
+  | "matching"
+  | "fill_blank"
+  | "mini_lab"
+  | "open_lesson"
+  | "inspect_entry"
+  | "play_step_by_step"
+  | "view_hint"
+  | "watch_video_segment"
+  | "complete_matching"
+  | "run_mini_lab";
+export type LanguageCode = "vi" | "en" | "bilingual";
+
+export interface AnalogyJson {
+  analogyVi?: string | null;
+  analogyEn?: string | null;
+  everydayTagVi?: string | null;
+  everydayTagEn?: string | null;
+}
+
+export interface LessonStepJson {
+  step: number;
+  labelVi?: string | null;
+  labelEn?: string | null;
+  contentVi?: string | null;
+  contentEn?: string | null;
+  memoryTipVi?: string | null;
+}
+
+export interface VisualSceneStateJson {
+  id?: string | null;
+  titleVi?: string | null;
+  titleEn?: string | null;
+  descriptionVi?: string | null;
+  solutionColor?: string | null;
+}
+
+export interface VisualSceneJson {
+  sceneType?: string | null;
+  moleculeFormula?: string | null;
+  highlightBond?: string | null;
+  highlightColor?: string | null;
+  states?: VisualSceneStateJson[] | null;
+}
+
+export interface MediaTimestampJson {
+  seconds: number;
+  labelVi?: string | null;
+  labelEn?: string | null;
+}
+
+export interface MediaJson {
+  imageUrl?: string | null;
+  imageAltVi?: string | null;
+  imageAltEn?: string | null;
+  videoEmbedUrl?: string | null;
+  videoTitleVi?: string | null;
+  videoTitleEn?: string | null;
+  keyTimestamps?: MediaTimestampJson[] | null;
+}
+
+export interface ExtraDataJson {
+  atomicNumber?: number | null;
+  symbol?: string | null;
+  equation?: string | null;
+  bondType?: string | null;
+  molarMassGPerMol?: number | null;
+  stateAtRoomTemperature?: string | null;
+  hazard?: string | null;
+  observationVi?: string | null;
+  observationEn?: string | null;
+  statementVi?: string | null;
+  statementEn?: string | null;
+  safetyNoteVi?: string | null;
+  colorToken?: string | null;
+}
+
+export interface TopicDto {
+  id: number;
+  titleVi: string;
+  titleEn: string;
+  slug: string;
+  grade: number;
+  summaryVi?: string | null;
+  summaryEn?: string | null;
+  isPublished: boolean;
+}
+
+export interface LessonDto {
+  id: number;
+  topicId: number;
+  titleVi: string;
+  titleEn: string;
+  slug: string;
+  grade?: number | null;
+  isPublished: boolean;
+  analogy?: AnalogyJson | null;
+  steps?: LessonStepJson[] | null;
+  visualScene?: VisualSceneJson | null;
+  media?: MediaJson | null;
+}
+
+export interface KnowledgeEntryDto {
+  id: number;
+  entryType: EntryType;
+  titleVi: string;
+  titleEn: string;
+  slug: string;
+  formula?: string | null;
+  summaryVi?: string | null;
+  summaryEn?: string | null;
+  extraData?: ExtraDataJson | null;
+  isPublished: boolean;
+}
+
+export interface QuizDto {
+  id: number;
+  lessonId?: number | null;
+  topicId?: number | null;
+  promptVi: string;
+  promptEn?: string | null;
+  interactionType: InteractionType;
+  difficulty: DifficultyLevel;
+  interactionConfigJson: string;
+  hintVi?: string | null;
+  hintEn?: string | null;
+  feedbackVi?: string | null;
+  feedbackEn?: string | null;
+  points: number;
+  isPublished: boolean;
+}
+
+export interface QuizSubmissionRequest {
+  quizQuestionId?: number | null;
+  lessonId?: number | null;
+  topicId?: number | null;
+  sessionId?: number | null;
+  assessmentStage: AssessmentStage;
+  submittedAnswerJson?: string | null;
+  durationSeconds: number;
+}
+
+export interface QuizSubmissionResult {
+  attemptId: number;
+  isCorrect: boolean;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  feedback?: string | null;
+}
+
+export interface AuthUser {
+  userId: number;
+  username: string;
+  role: RoleCode;
+  permissions: string[];
+  accessToken: string;
+  expiresAt: string;
+}
+
+export interface RegisterRequest {
+  username: string;
+  email: string;
+  password: string;
+  fullName?: string | null;
+  grade?: number | null;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface SessionDto {
+  id: number;
+  sessionGuid: string;
+  isGuest: boolean;
+  userId?: number | null;
+  grade?: number | null;
+  startedAt: string;
+  expiresAt?: string | null;
+}
+
+export interface McqQuizConfig {
+  options?: Array<{ key: string; textVi: string; textEn?: string | null }> | null;
+}
+
+export interface MatchingQuizConfig {
+  leftItems?: Array<{ id: string; text: string }> | null;
+  rightItems?: Array<{ id: string; text: string }> | null;
+}
+
+export interface FillBlankQuizConfig {
+  template?: string | null;
+  choices?: string[] | null;
+}
+
+export interface MiniLabReagent {
+  id: string;
+  labelVi: string;
+  resultColor?: string | null;
+  observationVi?: string | null;
+}
+
+export interface MiniLabQuizConfig {
+  reagents?: MiniLabReagent[] | null;
+}
+
+export interface StudentProgressDto {
+  completedLessons: number;
+  completedQuizzes: number;
+  averageScore: number;
+  attempts: Array<{
+    attemptId: number;
+    assessmentStage: AssessmentStage;
+    score: number;
+    isCorrect: boolean;
+    lessonId?: number | null;
+    topicId?: number | null;
+    submittedAt: string;
+  }>;
+}
+
+export interface AssessmentBatchDto {
+  id: number;
+  name: string;
+  topicId?: number | null;
+  lessonId?: number | null;
+  grade?: number | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface ProvisionStudentRequest {
+  username: string;
+  email: string;
+  password: string;
+  fullName?: string | null;
+  studentCode?: string | null;
+  grade?: number | null;
+  batchId?: number | null;
+}
+
+export interface AssessmentAggregateDto {
+  stage: "pre_test" | "post_test";
+  attemptCount: number;
+  averageScore: number;
+  averageCorrectRate: number;
+}
+
+export interface LearningInteractionMetricDto {
+  interactionType: string;
+  count: number;
+}

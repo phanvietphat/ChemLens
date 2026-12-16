@@ -1,0 +1,118 @@
+name: chemlens
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: chemlens-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chemlens}
+      POSTGRES_USER: ${POSTGRES_USER:-chemlens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chemlens_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - chemlens_postgres_data:/var/lib/postgresql/data
+      - ./backend/database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chemlens} -d ${POSTGRES_DB:-chemlens}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: chemlens-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:-chemlens_dev}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - chemlens_redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-chemlens_dev} ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: chemlens-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-chemlens}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-chemlens_dev}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-chemlens}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - chemlens_rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  adminer:
+    image: adminer:latest
+    container_name: chemlens-adminer
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: chemlens-backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Host=chemlens-db;Port=5432;Database=${POSTGRES_DB:-chemlens};Username=${POSTGRES_USER:-chemlens};Password=${POSTGRES_PASSWORD:-chemlens_dev}"
+      ConnectionStrings__HangfireConnection: "Host=chemlens-db;Port=5432;Database=${POSTGRES_DB:-chemlens};Username=${POSTGRES_USER:-chemlens};Password=${POSTGRES_PASSWORD:-chemlens_dev}"
+      Redis__ConnectionString: "chemlens-redis:6379,password=${REDIS_PASSWORD:-chemlens_dev}"
+      RabbitMQ__HostName: chemlens-rabbitmq
+      RabbitMQ__Port: "5672"
+      RabbitMQ__VirtualHost: ${RABBITMQ_VHOST:-chemlens}
+      RabbitMQ__UserName: ${RABBITMQ_USER:-chemlens}
+      RabbitMQ__Password: ${RABBITMQ_PASSWORD:-chemlens_dev}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
+    container_name: chemlens-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  chemlens_postgres_data:
+  chemlens_redis_data:
+  chemlens_rabbitmq_data:
