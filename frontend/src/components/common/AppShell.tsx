@@ -158,6 +158,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
+            {teachingVisible && (
+              <Link href="/teaching" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <Sparkles className="size-3.5" />
+                {language === "en" ? "Teaching" : "Biên soạn"}
+              </Link>
+            )}
+            {studentProvisionVisible && (
+              <Link href="/teaching/provision-students" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <Users className="size-3.5" />
+                {language === "en" ? "Provision" : "Cấp tài khoản"}
+              </Link>
+            )}
+            {adminVisible && (
+              <Link href="/teaching/admin" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <ShieldCheck className="size-3.5" />
+                {language === "en" ? "Administration" : "Quản trị"}
+              </Link>
+            )}
           </nav>
         </div>
       </header>

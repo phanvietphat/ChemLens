@@ -6,17 +6,6 @@ import { hasPermission } from "@/lib/auth";
 import { apiRequest } from "@/lib/api-client";
 import type { AssessmentBatchDto, ProvisionStudentRequest } from "@/types/chemlens";
 
-const BATCH_STORAGE_KEY = "chemlens_assessment_batches";
-
-function loadBatches(): AssessmentBatchDto[] {
-  if (typeof window === "undefined") return [];
-  try {
-    return JSON.parse(window.localStorage.getItem(BATCH_STORAGE_KEY) ?? "[]") as AssessmentBatchDto[];
-  } catch {
-    return [];
-  }
-}
-
 export default function ProvisionStudentsPage() {
   const { user } = useApp();
   const [batches, setBatches] = useState<AssessmentBatchDto[]>([]);
@@ -26,27 +15,33 @@ export default function ProvisionStudentsPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    queueMicrotask(() => setBatches(loadBatches()));
-  }, []);
+    if (!user || !hasPermission(user, "users.provision_student")) return;
+    void apiRequest<AssessmentBatchDto[]>("/api/batches", { token: user.accessToken }).then((response) => {
+      if (response.success) setBatches(response.data ?? []);
+    });
+  }, [user]);
 
-  function saveBatches(next: AssessmentBatchDto[]) {
-    setBatches(next);
-    window.localStorage.setItem(BATCH_STORAGE_KEY, JSON.stringify(next));
-  }
-
-  function createBatch(event: FormEvent) {
+  async function createBatch(event: FormEvent) {
     event.preventDefault();
     const name = batchName.trim();
     if (!name) return;
-    const batch: AssessmentBatchDto = {
-      id: Date.now(),
+    const response = await apiRequest<AssessmentBatchDto>("/api/batches", {
+      method: "POST",
+      token: user?.accessToken,
+      body: {
       name,
-      isActive: true,
-      createdAt: new Date().toISOString(),
-    };
-    saveBatches([...batches, batch]);
-    setSelectedBatchId(String(batch.id));
-    setBatchName("");
+        grade: Number(process.env.NEXT_PUBLIC_DEFAULT_GRADE ?? 11),
+        isActive: true,
+      },
+    });
+    if (response.success && response.data) {
+      setBatches((current) => [response.data!, ...current]);
+      setSelectedBatchId(String(response.data.id));
+      setBatchName("");
+      setMessage("Đã tạo lô / Batch created.");
+    } else {
+      setMessage(response.message ?? "Không thể tạo lô.");
+    }
   }
 
   async function provision(event: FormEvent<HTMLFormElement>) {
