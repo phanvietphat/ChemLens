@@ -46,6 +46,7 @@ public sealed record LessonCreateRequest(
     IReadOnlyList<LessonStepDto>? Steps,
     VisualSceneDto? VisualScene,
     MediaDto? Media,
+    IReadOnlyList<ContentBlockDto>? ContentBlocks,
     bool IsPublished = false);
 
 public sealed record KnowledgeEntryCreateRequest(

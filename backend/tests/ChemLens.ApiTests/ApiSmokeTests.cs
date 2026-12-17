@@ -74,4 +74,16 @@ public sealed class ApiSmokeTests : IClassFixture<WebApplicationFactory<Program>
 
         response.StatusCode.Should().BeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task SwaggerIncludesDocxImportMultipartOperation()
+    {
+        using var client = _factory.CreateClient();
+        var response = await client.GetAsync("/swagger/v1/swagger.json");
+        var document = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        document.Should().Contain("/api/teaching/lessons/import-docx");
+        document.Should().Contain("multipart/form-data");
+    }
 }

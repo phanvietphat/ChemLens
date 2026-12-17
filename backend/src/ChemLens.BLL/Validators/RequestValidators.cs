@@ -45,6 +45,12 @@ public sealed class LessonCreateRequestValidator : AbstractValidator<LessonCreat
         RuleFor(x => x.TitleVi).NotEmpty().MaximumLength(256);
         RuleFor(x => x.TitleEn).NotEmpty().MaximumLength(256);
         RuleFor(x => x.Grade).InclusiveBetween(1, 12).When(x => x.Grade.HasValue);
+        RuleForEach(x => x.ContentBlocks).ChildRules(block =>
+        {
+            block.RuleFor(x => x.Type).Must(type => type is
+                "heading" or "paragraph" or "callout" or "image" or "video"
+                or "interactive_scene" or "game_block");
+        }).When(x => x.ContentBlocks is not null);
     }
 }
 

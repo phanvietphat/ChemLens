@@ -11,9 +11,11 @@ import type {
   QuizCreateRequest,
   TeachingContentType,
   TopicDto,
+  ContentBlockJson,
+  GameTemplatePresetDto,
 } from "@/types/chemlens";
 
-type EditorTab = "basic" | "media" | "analogy" | "json";
+type EditorTab = "basic" | "media" | "analogy" | "blocks" | "json";
 
 const PRESETS: Record<TeachingContentType, string> = {
   lesson: JSON.stringify({
@@ -74,6 +76,8 @@ export default function TeachingPage() {
   const [videoUrl, setVideoUrl] = useState("");
   const [analogyVi, setAnalogyVi] = useState("");
   const [analogyEn, setAnalogyEn] = useState("");
+  const [contentBlocks, setContentBlocks] = useState<ContentBlockJson[]>([]);
+  const [gamePresets, setGamePresets] = useState<GameTemplatePresetDto[]>([]);
 
   const allowed = role === "Teacher" || role === "Admin" || Boolean(user && hasPermission(user, "content.write"));
   const canPublish = role === "Admin" || Boolean(user && hasPermission(user, "content.publish"));
@@ -83,6 +87,8 @@ export default function TeachingPage() {
     void apiRequest<TopicDto[]>("/api/topics", { token: user?.accessToken }).then((response) => {
       setTopics(response.data ?? []);
     });
+    void apiRequest<GameTemplatePresetDto[]>("/api/teaching/quizzes/templates", { token: user?.accessToken })
+      .then((response) => setGamePresets(response.data ?? []));
   }, [allowed, user?.accessToken]);
 
   function changeContentType(next: TeachingContentType) {
@@ -107,6 +113,65 @@ export default function TeachingPage() {
   function preset() {
     setJsonText(PRESETS[contentType]);
     setJsonError("");
+  }
+
+  function addBlock(type: ContentBlockJson["type"]) {
+    setContentBlocks((current) => [
+      ...current,
+      { id: `block-${Date.now()}`, type, textVi: type === "paragraph" ? "" : undefined },
+    ]);
+  }
+
+  function moveBlock(index: number, direction: -1 | 1) {
+    setContentBlocks((current) => {
+      const next = [...current];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return current;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  function removeBlock(index: number) {
+    setContentBlocks((current) => current.filter((_, itemIndex) => itemIndex !== index));
+  }
+
+  function applyGamePreset(preset: GameTemplatePresetDto) {
+    setContentBlocks((current) => [
+      ...current,
+      {
+        id: `game-${Date.now()}`,
+        type: "game_block",
+        interactionType: preset.interactionType,
+        config: JSON.parse(preset.configJson) as Record<string, unknown>,
+      },
+    ]);
+  }
+
+  async function importDocx(file: File) {
+    if (!topicId) {
+      setMessage("Chọn chủ đề trước khi nhập DOCX / Select a topic before DOCX import.");
+      return;
+    }
+    const form = new FormData();
+    form.set("topicId", topicId);
+    form.set("titleVi", titleVi || file.name);
+    form.set("titleEn", titleEn || file.name);
+    if (grade) form.set("grade", grade);
+    form.set("file", file);
+    setBusy(true);
+    const response = await apiRequest<{ id: number; contentBlocks?: ContentBlockJson[] }>(
+      "/api/teaching/lessons/import-docx",
+      { method: "POST", token: user?.accessToken, body: form },
+    );
+    if (response.success && response.data) {
+      setDraftId(response.data.id);
+      setContentBlocks(response.data.contentBlocks ?? []);
+      setMessage("Đã nhập DOCX thành bản nháp / DOCX imported as draft.");
+    } else {
+      setMessage(response.message ?? "Không thể nhập DOCX.");
+    }
+    setBusy(false);
   }
 
   function parseJson() {
@@ -154,6 +219,7 @@ export default function TeachingPage() {
         media: imageUrl || videoUrl ? { imageUrl: imageUrl || null, videoEmbedUrl: videoUrl || null } : null,
         visualScene: (parsed.visualScene as LessonCreateRequest["visualScene"]) ?? null,
         steps: (parsed.steps as LessonCreateRequest["steps"]) ?? null,
+        contentBlocks,
         isPublished: nextPublished,
       };
     } else if (contentType === "entry") {
@@ -235,7 +301,8 @@ export default function TeachingPage() {
     { id: "basic", label: "1. Basic Core" },
     { id: "media", label: "2. Media: Image & Video" },
     { id: "analogy", label: "3. Analogy & Extra" },
-    { id: "json", label: "4. Advanced JSON" },
+    { id: "blocks", label: "4. Ordered blocks" },
+    { id: "json", label: "5. Advanced JSON" },
   ];
 
   return (
@@ -293,6 +360,54 @@ export default function TeachingPage() {
             <div className="grid gap-4 md:grid-cols-2">
               {contentType === "lesson" ? <><label className="text-sm font-semibold">Ví dụ đời thường<textarea value={analogyVi} onChange={(event) => setAnalogyVi(event.target.value)} rows={6} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label><label className="text-sm font-semibold">Everyday analogy<textarea value={analogyEn} onChange={(event) => setAnalogyEn(event.target.value)} rows={6} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label></> : contentType === "entry" ? <div className="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Use the Advanced JSON tab for <strong>extraData</strong> fields.</div> : <><label className="text-sm font-semibold">Gợi ý tiếng Việt<textarea value={hintVi} onChange={(event) => setHintVi(event.target.value)} rows={5} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label><label className="text-sm font-semibold">Phản hồi tiếng Việt<textarea value={feedbackVi} onChange={(event) => setFeedbackVi(event.target.value)} rows={5} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label></>}
             </div>
+          )}
+          {activeTab === "blocks" && contentType === "lesson" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {(["heading", "paragraph", "callout", "image", "video", "interactive_scene", "game_block"] as ContentBlockJson["type"][]).map((type) => (
+                  <button key={type} type="button" onClick={() => addBlock(type)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold">
+                    + {type}
+                  </button>
+                ))}
+              </div>
+              <label className="block text-sm font-semibold">
+                Import DOCX draft
+                <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => event.target.files?.[0] && void importDocx(event.target.files[0])} className="mt-1 block w-full text-sm" />
+              </label>
+              {gamePresets.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {gamePresets.map((preset) => (
+                    <button key={preset.id} type="button" onClick={() => applyGamePreset(preset)} className="rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-violet-700">
+                      Template: {preset.nameVi}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="space-y-3">
+                {contentBlocks.map((block, index) => (
+                  <article key={block.id ?? index} className="rounded-xl border border-slate-200 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <strong className="text-sm">{index + 1}. {block.type}</strong>
+                      <div className="flex gap-2">
+                        <button type="button" disabled={index === 0} onClick={() => moveBlock(index, -1)} className="rounded border px-2 py-1 text-xs">Up</button>
+                        <button type="button" disabled={index === contentBlocks.length - 1} onClick={() => moveBlock(index, 1)} className="rounded border px-2 py-1 text-xs">Down</button>
+                        <button type="button" onClick={() => removeBlock(index)} className="rounded border border-red-200 px-2 py-1 text-xs text-red-700">Remove</button>
+                      </div>
+                    </div>
+                    {(block.type === "heading" || block.type === "paragraph" || block.type === "callout") && (
+                      <div className="mt-3 grid gap-3 md:grid-cols-2">
+                        <textarea value={block.textVi ?? ""} onChange={(event) => setContentBlocks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, textVi: event.target.value } : item))} placeholder="Tiếng Việt" rows={3} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <textarea value={block.textEn ?? ""} onChange={(event) => setContentBlocks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, textEn: event.target.value } : item))} placeholder="English" rows={3} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                      </div>
+                    )}
+                  </article>
+                ))}
+                {contentBlocks.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">No ordered blocks yet.</p>}
+              </div>
+            </div>
+          )}
+          {activeTab === "blocks" && contentType !== "lesson" && (
+            <p className="text-sm text-slate-600">Ordered blocks are available for lessons.</p>
           )}
           {activeTab === "json" && (
             <div><div className="mb-2 flex justify-end"><button type="button" onClick={preset} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold">Load preset template</button></div><textarea value={jsonText} onChange={(event) => validateJson(event.target.value)} rows={14} spellCheck={false} className="w-full rounded-xl border border-slate-300 bg-slate-950 p-4 font-mono text-sm text-slate-100" />{jsonError && <p className="mt-2 text-sm text-red-600">{jsonError}</p>}</div>

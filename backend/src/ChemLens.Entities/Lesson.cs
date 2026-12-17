@@ -31,6 +31,8 @@ public partial class Lesson
 
     public string? MediaJson { get; set; }
 
+    public string? ContentBlocksJson { get; set; }
+
     public bool IsPublished { get; set; }
 
     public DateTime CreatedAt { get; set; }

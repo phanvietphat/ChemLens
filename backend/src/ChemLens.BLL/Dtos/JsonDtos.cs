@@ -72,3 +72,22 @@ public sealed class ExtraDataDto
     [JsonPropertyName("safetyNoteVi")] public string? SafetyNoteVi { get; set; }
     [JsonPropertyName("colorToken")] public string? ColorToken { get; set; }
 }
+
+public sealed class ContentBlockDto
+{
+    [JsonPropertyName("id")] public string? Id { get; set; }
+    [JsonPropertyName("type")] public string Type { get; set; } = "paragraph";
+    [JsonPropertyName("textVi")] public string? TextVi { get; set; }
+    [JsonPropertyName("textEn")] public string? TextEn { get; set; }
+    [JsonPropertyName("imageUrl")] public string? ImageUrl { get; set; }
+    [JsonPropertyName("imageAltVi")] public string? ImageAltVi { get; set; }
+    [JsonPropertyName("imageAltEn")] public string? ImageAltEn { get; set; }
+    [JsonPropertyName("videoEmbedUrl")] public string? VideoEmbedUrl { get; set; }
+    [JsonPropertyName("videoTitleVi")] public string? VideoTitleVi { get; set; }
+    [JsonPropertyName("videoTitleEn")] public string? VideoTitleEn { get; set; }
+    [JsonPropertyName("keyTimestamps")] public List<MediaTimestampDto>? KeyTimestamps { get; set; }
+    [JsonPropertyName("scene")] public VisualSceneDto? Scene { get; set; }
+    [JsonPropertyName("interactionType")] public string? InteractionType { get; set; }
+    [JsonPropertyName("quizQuestionId")] public long? QuizQuestionId { get; set; }
+    [JsonPropertyName("config")] public Dictionary<string, object?>? Config { get; set; }
+}

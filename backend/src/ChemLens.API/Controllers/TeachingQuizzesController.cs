@@ -17,6 +17,14 @@ public sealed class TeachingQuizzesController : ControllerBase
         _quizService = quizService;
 
     [Authorize(Policy = Permissions.ContentWrite)]
+    [HttpGet("templates")]
+    public async Task<IActionResult> GetTemplates(CancellationToken cancellationToken)
+    {
+        var presets = await _quizService.GetPublishedTemplatesAsync(cancellationToken);
+        return Ok(ApiResponse.Ok(presets));
+    }
+
+    [Authorize(Policy = Permissions.ContentWrite)]
     [HttpPost]
     public async Task<IActionResult> Create(
         [FromBody] QuizCreateRequest request,

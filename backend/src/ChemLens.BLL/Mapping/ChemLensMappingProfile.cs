@@ -27,7 +27,8 @@ public static class ChemLensMappingProfile
                 JsonHelper.Deserialize<AnalogyDto>(source.AnalogyJson),
                 JsonHelper.Deserialize<List<LessonStepDto>>(source.StepsJson),
                 JsonHelper.Deserialize<VisualSceneDto>(source.VisualSceneJson),
-                JsonHelper.Deserialize<MediaDto>(source.MediaJson)));
+                JsonHelper.Deserialize<MediaDto>(source.MediaJson),
+                JsonHelper.Deserialize<List<ContentBlockDto>>(source.ContentBlocksJson)));
 
         config.NewConfig<KnowledgeEntry, KnowledgeEntryResponseDto>()
             .MapWith(source => new KnowledgeEntryResponseDto(

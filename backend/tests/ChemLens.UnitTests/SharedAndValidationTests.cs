@@ -56,6 +56,44 @@ public sealed class SharedAndValidationTests
     }
 
     [Fact]
+    public void LessonBlockValidatorAcceptsOrderedBlocksAndRejectsUnknownTypes()
+    {
+        var validator = new LessonCreateRequestValidator();
+        var valid = validator.Validate(new LessonCreateRequest(
+            1,
+            "Bai hoc",
+            "Lesson",
+            null,
+            11,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            new[] { new ContentBlockDto { Id = "b1", Type = "game_block", InteractionType = "mcq" } },
+            false));
+
+        var invalid = validator.Validate(new LessonCreateRequest(
+            1,
+            "Bai hoc",
+            "Lesson",
+            null,
+            11,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            new[] { new ContentBlockDto { Id = "b1", Type = "unsupported" } },
+            false));
+
+        valid.IsValid.Should().BeTrue();
+        invalid.IsValid.Should().BeFalse();
+    }
+
+    [Fact]
     public void CsvExportAddsUtf8BomAndEscapesFormulaCells()
     {
         var value = "=SUM(A1:A2)";

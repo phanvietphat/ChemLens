@@ -6,6 +6,8 @@ using ChemLens.DAL.Repositories;
 using ChemLens.Entities;
 using ChemLens.Shared;
 using Microsoft.EntityFrameworkCore;
+using System.IO.Compression;
+using System.Xml.Linq;
 
 namespace ChemLens.BLL.Services;
 
@@ -171,6 +173,7 @@ public sealed class LessonService
             StepsJson = SerializeOptional(request.Steps),
             VisualSceneJson = SerializeOptional(request.VisualScene),
             MediaJson = SerializeOptional(request.Media),
+            ContentBlocksJson = SerializeOptional(request.ContentBlocks),
             IsPublished = request.IsPublished
         };
         _context.Lessons.Add(lesson);
@@ -202,7 +205,65 @@ public sealed class LessonService
         lesson.StepsJson = SerializeOptional(request.Steps);
         lesson.VisualSceneJson = SerializeOptional(request.VisualScene);
         lesson.MediaJson = SerializeOptional(request.Media);
+        lesson.ContentBlocksJson = SerializeOptional(request.ContentBlocks);
         lesson.IsPublished = request.IsPublished;
+        await _context.SaveChangesAsync(cancellationToken);
+        return lesson;
+    }
+
+    public async Task<Lesson> ImportDocxAsync(
+        Stream docxStream,
+        long topicId,
+        string titleVi,
+        string titleEn,
+        int? grade,
+        long authorUserId,
+        CancellationToken cancellationToken = default)
+    {
+        using var archive = new ZipArchive(docxStream, ZipArchiveMode.Read, leaveOpen: true);
+        var documentEntry = archive.GetEntry("word/document.xml")
+            ?? throw new ArgumentException("The uploaded file is not a valid DOCX document.", nameof(docxStream));
+        using var documentStream = documentEntry.Open();
+        var document = XDocument.Load(documentStream);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+        var blocks = document.Descendants(w + "p")
+            .Select(paragraph =>
+            {
+                var text = string.Concat(paragraph.Descendants(w + "t").Select(textElement => textElement.Value)).Trim();
+                if (string.IsNullOrWhiteSpace(text))
+                    return null;
+                var style = paragraph.Descendants(w + "pStyle")
+                    .Select(styleElement => styleElement.Attribute(w + "val")?.Value)
+                    .FirstOrDefault();
+                var isHeading = style?.Contains("Heading", StringComparison.OrdinalIgnoreCase) == true;
+                return new ContentBlockDto
+                {
+                    Id = $"docx-{Guid.NewGuid():N}",
+                    Type = text.StartsWith("[CALLOUT]", StringComparison.OrdinalIgnoreCase)
+                        ? "callout"
+                        : isHeading ? "heading" : "paragraph",
+                    TextVi = text.StartsWith("[CALLOUT]", StringComparison.OrdinalIgnoreCase)
+                        ? text["[CALLOUT]".Length..].Trim()
+                        : text
+                };
+            })
+            .Where(block => block is not null)
+            .Cast<ContentBlockDto>()
+            .ToList();
+
+        var lesson = new Lesson
+        {
+            TopicId = topicId,
+            AuthorUserId = authorUserId,
+            TitleVi = titleVi.Trim(),
+            TitleEn = titleEn.Trim(),
+            Slug = SlugGenerator.Generate(titleEn),
+            Grade = grade is null ? null : (short)grade.Value,
+            ContentBlocksJson = SerializeOptional(blocks),
+            IsPublished = false
+        };
+        _context.Lessons.Add(lesson);
         await _context.SaveChangesAsync(cancellationToken);
         return lesson;
     }
