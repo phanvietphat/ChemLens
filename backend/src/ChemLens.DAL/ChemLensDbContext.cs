@@ -18,6 +18,8 @@ public partial class ChemLensDbContext : DbContext
 
     public virtual DbSet<Flashcard> Flashcards { get; set; }
 
+    public virtual DbSet<GameTemplatePreset> GameTemplatePresets { get; set; }
+
     public virtual DbSet<KnowledgeEntry> KnowledgeEntries { get; set; }
 
     public virtual DbSet<LearningLog> LearningLogs { get; set; }
@@ -309,6 +311,9 @@ public partial class ChemLensDbContext : DbContext
             entity.Property(e => e.MediaJson)
                 .HasColumnType("jsonb")
                 .HasColumnName("media_json");
+            entity.Property(e => e.ContentBlocksJson)
+                .HasColumnType("jsonb")
+                .HasColumnName("content_blocks_json");
             entity.Property(e => e.Slug)
                 .HasMaxLength(256)
                 .HasColumnName("slug");
@@ -780,6 +785,24 @@ public partial class ChemLensDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.UserPermissionUsers)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("user_permissions_user_id_fkey");
+        });
+
+        modelBuilder.Entity<GameTemplatePreset>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("game_template_presets_pkey");
+            entity.ToTable("game_template_presets");
+            entity.HasIndex(e => e.PresetKey, "game_template_presets_preset_key_key").IsUnique();
+            entity.HasIndex(e => new { e.InteractionType, e.IsPublished }, "ix_game_template_presets_type_published");
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.PresetKey).HasMaxLength(64).HasColumnName("preset_key");
+            entity.Property(e => e.NameVi).HasMaxLength(256).HasColumnName("name_vi");
+            entity.Property(e => e.NameEn).HasMaxLength(256).HasColumnName("name_en");
+            entity.Property(e => e.InteractionType).HasMaxLength(32).HasColumnName("interaction_type");
+            entity.Property(e => e.ConfigJson).HasColumnType("jsonb").HasColumnName("config_json");
+            entity.Property(e => e.AnswerJson).HasColumnType("jsonb").HasColumnName("answer_json");
+            entity.Property(e => e.IsPublished).HasDefaultValue(true).HasColumnName("is_published");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnName("updated_at");
         });
 
         OnModelCreatingPartial(modelBuilder);

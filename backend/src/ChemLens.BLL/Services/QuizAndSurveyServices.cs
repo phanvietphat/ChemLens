@@ -319,6 +319,24 @@ public sealed class QuizService
         return question;
     }
 
+    public async Task<IReadOnlyList<GameTemplatePresetDto>> GetPublishedTemplatesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var presets = await _context.GameTemplatePresets.AsNoTracking()
+            .Where(p => p.IsPublished)
+            .OrderBy(p => p.PresetKey)
+            .ToListAsync(cancellationToken);
+
+        return presets.Select(p => new GameTemplatePresetDto(
+            p.Id,
+            p.PresetKey,
+            p.NameVi,
+            p.NameEn,
+            p.InteractionType,
+            p.ConfigJson,
+            p.IsPublished)).ToList();
+    }
+
     public async Task<IReadOnlyList<QuizResponseDto>> GetPublishedAsync(
         long? topicId,
         long? lessonId,
@@ -417,7 +435,8 @@ public sealed class QuizService
             "fill_blank" => submitted.RootElement.TryGetProperty("value", out var value) &&
                             correct.RootElement.TryGetProperty("correctValue", out var correctValue) &&
                             string.Equals(value.GetString()?.Trim(), correctValue.GetString()?.Trim(), StringComparison.OrdinalIgnoreCase),
-            "mini_lab" => submitted.RootElement.TryGetProperty("targetReagentId", out var reagent) &&
+            "mini_lab" => (submitted.RootElement.TryGetProperty("targetReagentId", out var reagent) ||
+                           submitted.RootElement.TryGetProperty("selectedReagentId", out reagent)) &&
                           correct.RootElement.TryGetProperty("targetReagentId", out var target) &&
                           string.Equals(reagent.GetString(), target.GetString(), StringComparison.Ordinal),
             _ => false

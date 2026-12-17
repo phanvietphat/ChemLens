@@ -1,5 +1,7 @@
+using ChemLens.BLL.Dtos;
 using ChemLens.BLL.Services;
 using ChemLens.Shared;
+using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,11 +13,16 @@ public sealed class TopicsController : ControllerBase
 {
     private readonly TopicService _topicService;
     private readonly LessonService _lessonService;
+    private readonly TypeAdapterConfig _mapsterConfig;
 
-    public TopicsController(TopicService topicService, LessonService lessonService)
+    public TopicsController(
+        TopicService topicService,
+        LessonService lessonService,
+        TypeAdapterConfig mapsterConfig)
     {
         _topicService = topicService;
         _lessonService = lessonService;
+        _mapsterConfig = mapsterConfig;
     }
 
     [AllowAnonymous]
@@ -39,6 +46,8 @@ public sealed class TopicsController : ControllerBase
             topicId,
             includeDrafts,
             cancellationToken);
-        return Ok(ApiResponse.Ok(lessons));
+        return Ok(ApiResponse.Ok(lessons
+            .Select(lesson => lesson.Adapt<LessonResponseDto>(_mapsterConfig))
+            .ToList()));
     }
 }

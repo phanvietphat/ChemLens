@@ -107,7 +107,8 @@ ON CONFLICT (slug) DO UPDATE SET
 
 INSERT INTO lessons (
     topic_id, author_user_id, title_vi, title_en, slug, grade,
-    summary_vi, summary_en, analogy_json, steps_json, visual_scene_json, media_json, is_published
+    summary_vi, summary_en, analogy_json, steps_json, visual_scene_json, media_json,
+    content_blocks_json, is_published
 )
 SELECT t.id, u.id,
        'Anken va lien ket doi C=C',
@@ -120,6 +121,7 @@ SELECT t.id, u.id,
        '[{"step":1,"labelVi":"Quan sat lien ket","labelEn":"Observe the bond","contentVi":"Cac nguyen tu C lien ket boi lien ket sigma va lien ket pi.","contentEn":"The carbon atoms are joined by one sigma bond and one pi bond.","memoryTipVi":"Lien ket pi la vu khi linh hoat nhat."},{"step":2,"labelVi":"Tiep xen voi bromine","labelEn":"Meet bromine","contentVi":"Nucleophile pi dien electron thu hut Br2.","contentEn":"The electron-rich pi bond interacts with Br2.","memoryTipVi":"Nuoc bromine mat mau."},{"step":3,"labelVi":"Hinh thanh dibromoalkan","labelEn":"Form dibromoalkane","contentVi":"Hai nguyen tu brom tham gia vao hai carbon cua lien ket doi.","contentEn":"Two bromine atoms attach across the former double bond.","memoryTipVi":"C=C bien thanh C-C."}]',
        '{"sceneType":"before_after_reaction","moleculeFormula":"C2H4","highlightBond":"C=C","highlightColor":"#f59e0b","states":[{"id":"before","titleVi":"Ban dau","titleEn":"Before","descriptionVi":"Dap an bromine nau do","descriptionEn":"Brown-red bromine solution","solutionColor":"#b45309"},{"id":"after","titleVi":"Sau phan ung","titleEn":"After","descriptionVi":"Nhuoc thi khong mau","descriptionEn":"Colorless product mixture","solutionColor":"#fef3c7"}]}',
        '{"imageUrl":null,"imageAltVi":"Mo hinh lien ket doi C=C","imageAltEn":"C=C double bond model","videoEmbedUrl":null,"videoTitleVi":"Quan sat cong bromine","videoTitleEn":"Observe bromine addition","keyTimestamps":[{"seconds":45,"labelVi":"Hien tuong mat mau","labelEn":"Color fading"}]}',
+       '[{"id":"heading-1","type":"heading","textVi":"Lien ket doi C=C","textEn":"The C=C double bond"},{"id":"paragraph-1","type":"paragraph","textVi":"Lien ket doi gom lien ket sigma va lien ket pi.","textEn":"The double bond contains one sigma bond and one pi bond."},{"id":"scene-1","type":"interactive_scene","scene":{"sceneType":"before_after_reaction","moleculeFormula":"C2H4","highlightBond":"C=C","highlightColor":"#f59e0b","states":[{"id":"before","titleVi":"Ban dau","titleEn":"Before","descriptionVi":"Dung dich bromine nau do","solutionColor":"#b45309"},{"id":"after","titleVi":"Sau phan ung","titleEn":"After","descriptionVi":"Dung dich mat mau","solutionColor":"#fef3c7"}]}},{"id":"game-1","type":"game_block","interactionType":"mcq","quizQuestionId":null}]'::jsonb,
        true
 FROM topics t
 JOIN users u ON u.username = 'teacher'
@@ -133,6 +135,7 @@ ON CONFLICT (slug) DO UPDATE SET
     steps_json = EXCLUDED.steps_json,
     visual_scene_json = EXCLUDED.visual_scene_json,
     media_json = EXCLUDED.media_json,
+    content_blocks_json = EXCLUDED.content_blocks_json,
     is_published = true;
 
 INSERT INTO knowledge_entries (
@@ -467,5 +470,29 @@ WHERE u.username = 'student'
       WHERE s.user_id = u.id
         AND s.ended_at IS NULL
   );
+
+INSERT INTO game_template_presets (
+    preset_key, name_vi, name_en, interaction_type, config_json, answer_json, is_published
+)
+VALUES
+    ('mcq-basic', 'Trac nghiem mot lua chon', 'Multiple choice', 'mcq',
+     '{"options":[{"key":"A","textVi":"Lua chon A","textEn":"Option A"},{"key":"B","textVi":"Lua chon B","textEn":"Option B"}]}',
+     '{"correctKey":"A"}', true),
+    ('matching-basic', 'Noi cac cap', 'Matching pairs', 'matching',
+     '{"leftItems":[{"id":"L1","text":"Muc A"}],"rightItems":[{"id":"R1","text":"Muc 1"}]}',
+     '{"pairs":[{"leftId":"L1","rightId":"R1"}]}', true),
+    ('fill-blank-basic', 'Dien vao cho trong', 'Fill in the blank', 'fill_blank',
+     '{"template":"C2H4 + Br2 -> ____","choices":["C2H4Br2","C2H6","CO2"]}',
+     '{"correctValue":"C2H4Br2"}', true),
+    ('mini-lab-basic', 'Phong thi nghiem nho', 'Mini lab', 'mini_lab',
+     '{"reagents":[{"id":"br2","labelVi":"Nuoc bromine","resultColor":"#fef3c7","observationVi":"Mat mau nau do"}]}',
+     '{"targetReagentId":"br2"}', true)
+ON CONFLICT (preset_key) DO UPDATE SET
+    name_vi = EXCLUDED.name_vi,
+    name_en = EXCLUDED.name_en,
+    interaction_type = EXCLUDED.interaction_type,
+    config_json = EXCLUDED.config_json,
+    answer_json = EXCLUDED.answer_json,
+    is_published = EXCLUDED.is_published;
 
 COMMIT;

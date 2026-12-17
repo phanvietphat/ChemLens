@@ -43,7 +43,17 @@ public sealed record LessonResponseDto(
     AnalogyDto? Analogy,
     IReadOnlyList<LessonStepDto>? Steps,
     VisualSceneDto? VisualScene,
-    MediaDto? Media);
+    MediaDto? Media,
+    IReadOnlyList<ContentBlockDto>? ContentBlocks);
+
+public sealed record GameTemplatePresetDto(
+    long Id,
+    string PresetKey,
+    string NameVi,
+    string NameEn,
+    string InteractionType,
+    string ConfigJson,
+    bool IsPublished);
 
 public sealed record KnowledgeEntryResponseDto(
     long Id,

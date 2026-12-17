@@ -20,7 +20,9 @@ export async function apiRequest<T>(
   };
 
   if (body !== undefined) {
-    requestHeaders["Content-Type"] = "application/json";
+    if (!(body instanceof FormData)) {
+      requestHeaders["Content-Type"] = "application/json";
+    }
   }
   if (token) {
     requestHeaders.Authorization = `Bearer ${token}`;
@@ -38,7 +40,9 @@ export async function apiRequest<T>(
     const response = await fetch(`${apiBaseUrl}${path}`, {
       ...requestOptions,
       headers: requestHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body !== undefined
+        ? body instanceof FormData ? body : JSON.stringify(body)
+        : undefined,
     });
 
     const payload = (await response.json()) as ApiResponse<T>;

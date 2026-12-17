@@ -77,6 +77,43 @@ export interface MediaJson {
   keyTimestamps?: MediaTimestampJson[] | null;
 }
 
+export type ContentBlockType =
+  | "heading"
+  | "paragraph"
+  | "callout"
+  | "image"
+  | "video"
+  | "interactive_scene"
+  | "game_block";
+
+export interface ContentBlockJson {
+  id?: string | null;
+  type: ContentBlockType;
+  textVi?: string | null;
+  textEn?: string | null;
+  imageUrl?: string | null;
+  imageAltVi?: string | null;
+  imageAltEn?: string | null;
+  videoEmbedUrl?: string | null;
+  videoTitleVi?: string | null;
+  videoTitleEn?: string | null;
+  keyTimestamps?: MediaTimestampJson[] | null;
+  scene?: VisualSceneJson | null;
+  interactionType?: "mcq" | "matching" | "fill_blank" | "mini_lab" | null;
+  quizQuestionId?: number | null;
+  config?: Record<string, unknown> | null;
+}
+
+export interface GameTemplatePresetDto {
+  id: number;
+  presetKey: string;
+  nameVi: string;
+  nameEn: string;
+  interactionType: "mcq" | "matching" | "fill_blank" | "mini_lab";
+  configJson: string;
+  isPublished: boolean;
+}
+
 export interface ExtraDataJson {
   atomicNumber?: number | null;
   symbol?: string | null;
@@ -116,6 +153,7 @@ export interface LessonDto {
   steps?: LessonStepJson[] | null;
   visualScene?: VisualSceneJson | null;
   media?: MediaJson | null;
+  contentBlocks?: ContentBlockJson[] | null;
 }
 
 export interface KnowledgeEntryDto {
@@ -274,6 +312,7 @@ export interface LessonCreateRequest {
   steps?: LessonStepJson[] | null;
   visualScene?: VisualSceneJson | null;
   media?: MediaJson | null;
+  contentBlocks?: ContentBlockJson[] | null;
   isPublished: boolean;
 }
 

@@ -75,7 +75,9 @@ export function QuizPlayer({ quiz, stage }: { quiz: QuizDto; stage: AssessmentSt
                 ? "complete_matching"
                 : quiz.interactionType === "mini_lab"
                   ? "run_mini_lab"
-                  : "mcq",
+                  : quiz.interactionType === "fill_blank"
+                    ? "view_hint"
+                    : "open_lesson",
           },
           user?.accessToken,
         );
