@@ -91,6 +91,29 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = "unique_name",
             RoleClaimType = "role"
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var subject = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                var tokenVersionClaim = context.Principal?.FindFirst("token_version")?.Value;
+                if (!long.TryParse(subject, out var userId) ||
+                    !long.TryParse(tokenVersionClaim, out var tokenVersion))
+                {
+                    context.Fail("Invalid token.");
+                    return;
+                }
+
+                var dbContext = context.HttpContext.RequestServices.GetRequiredService<ChemLensDbContext>();
+                var currentTokenVersion = await dbContext.Users
+                    .AsNoTracking()
+                    .Where(user => user.Id == userId)
+                    .Select(user => (long?)user.TokenVersion)
+                    .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+                if (currentTokenVersion != tokenVersion)
+                    context.Fail("Token has been revoked.");
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -135,6 +158,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ProvisioningService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<TopicService>();
+builder.Services.AddScoped<EntryTypeDefinitionService>();
 builder.Services.AddScoped<LessonService>();
 builder.Services.AddScoped<KnowledgeEntryService>();
 builder.Services.AddScoped<QuizService>();

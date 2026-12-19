@@ -69,48 +69,48 @@ services:
       db:
         condition: service_healthy
 
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: chemlens-backend
-    restart: unless-stopped
-    environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
-      ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__DefaultConnection: "Host=chemlens-db;Port=5432;Database=${POSTGRES_DB:-chemlens};Username=${POSTGRES_USER:-chemlens};Password=${POSTGRES_PASSWORD:-chemlens_dev}"
-      ConnectionStrings__HangfireConnection: "Host=chemlens-db;Port=5432;Database=${POSTGRES_DB:-chemlens};Username=${POSTGRES_USER:-chemlens};Password=${POSTGRES_PASSWORD:-chemlens_dev}"
-      Redis__ConnectionString: "chemlens-redis:6379,password=${REDIS_PASSWORD:-chemlens_dev}"
-      RabbitMQ__HostName: chemlens-rabbitmq
-      RabbitMQ__Port: "5672"
-      RabbitMQ__VirtualHost: ${RABBITMQ_VHOST:-chemlens}
-      RabbitMQ__UserName: ${RABBITMQ_USER:-chemlens}
-      RabbitMQ__Password: ${RABBITMQ_PASSWORD:-chemlens_dev}
-    ports:
-      - "${BACKEND_PORT:-8080}:8080"
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+  # backend:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   container_name: chemlens-backend
+  #   restart: unless-stopped
+  #   environment:
+  #     ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+  #     ASPNETCORE_URLS: http://+:8080
+  #     ConnectionStrings__DefaultConnection: "Host=chemlens-db;Port=5432;Database=${POSTGRES_DB:-chemlens};Username=${POSTGRES_USER:-chemlens};Password=${POSTGRES_PASSWORD:-chemlens_dev}"
+  #     ConnectionStrings__HangfireConnection: "Host=chemlens-db;Port=5432;Database=${POSTGRES_DB:-chemlens};Username=${POSTGRES_USER:-chemlens};Password=${POSTGRES_PASSWORD:-chemlens_dev}"
+  #     Redis__ConnectionString: "chemlens-redis:6379,password=${REDIS_PASSWORD:-chemlens_dev}"
+  #     RabbitMQ__HostName: chemlens-rabbitmq
+  #     RabbitMQ__Port: "5672"
+  #     RabbitMQ__VirtualHost: ${RABBITMQ_VHOST:-chemlens}
+  #     RabbitMQ__UserName: ${RABBITMQ_USER:-chemlens}
+  #     RabbitMQ__Password: ${RABBITMQ_PASSWORD:-chemlens_dev}
+  #   ports:
+  #     - "${BACKEND_PORT:-8080}:8080"
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     rabbitmq:
+  #       condition: service_healthy
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
-    container_name: chemlens-frontend
-    restart: unless-stopped
-    environment:
-      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
-    ports:
-      - "${FRONTEND_PORT:-3000}:3000"
-    depends_on:
-      backend:
-        condition: service_started
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #     args:
+  #       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
+  #   container_name: chemlens-frontend
+  #   restart: unless-stopped
+  #   environment:
+  #     NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
+  #   ports:
+  #     - "${FRONTEND_PORT:-3000}:3000"
+  #   depends_on:
+  #     backend:
+  #       condition: service_started
 
 volumes:
   chemlens_postgres_data:

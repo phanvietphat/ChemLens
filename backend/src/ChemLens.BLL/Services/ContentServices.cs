@@ -79,6 +79,12 @@ public sealed class TopicService
         return await query.OrderBy(t => t.Id).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Topic>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        await _context.Topics.AsNoTracking()
+            .OrderBy(topic => topic.Grade)
+            .ThenBy(topic => topic.Id)
+            .ToListAsync(cancellationToken);
+
     public async Task<Topic> CreateAsync(
         TopicCreateRequest request,
         CancellationToken cancellationToken = default)
@@ -115,6 +121,15 @@ public sealed class TopicService
         topic.IsPublished = request.IsPublished;
         await _context.SaveChangesAsync(cancellationToken);
         return topic;
+    }
+
+    public async Task<bool> DeleteAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var topic = await _context.Topics.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (topic is null) return false;
+        _context.Topics.Remove(topic);
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
     }
 }
 

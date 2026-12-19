@@ -4,6 +4,7 @@ BEGIN;
 
 INSERT INTO roles (name, description_vi, description_en)
 VALUES
+    ('Guest', 'Khach tham', 'Guest visitor'),
     ('Student', 'Hoc sinh hoc va lam bai', 'Student learner'),
     ('Teacher', 'Giao vien soan bai va xem thong ke', 'Teacher author and analytics viewer'),
     ('Admin', 'Quan tri he thong va phan quyen', 'System administrator')
@@ -46,6 +47,25 @@ JOIN permissions p ON
     ))
     OR (r.name = 'Admin')
 ON CONFLICT (role_id, permission_id) DO NOTHING;
+
+INSERT INTO entry_types (
+    key, label_vi, label_en, icon, color, schema_template_json, is_active, is_published
+)
+VALUES
+    ('element', 'Nguyen to', 'Element', 'atom', '#38bdf8', '{}'::jsonb, true, true),
+    ('term', 'Thuat ngu', 'Term', 'book', '#8b5cf6', '{}'::jsonb, true, true),
+    ('compound_or_substance', 'Hop chat / Chat', 'Compound or substance', 'flask', '#10b981', '{}'::jsonb, true, true),
+    ('reaction_or_process', 'Phan ung / Qua trinh', 'Reaction or process', 'workflow', '#f59e0b', '{}'::jsonb, true, true),
+    ('lab_tool_or_method', 'Dung cu / Phuong phap', 'Lab tool or method', 'microscope', '#ef4444', '{}'::jsonb, true, true),
+    ('property_or_law', 'Tinh chat / Dinh luat', 'Property or law', 'scale', '#64748b', '{}'::jsonb, true, true)
+ON CONFLICT (key) DO UPDATE SET
+    label_vi = EXCLUDED.label_vi,
+    label_en = EXCLUDED.label_en,
+    icon = EXCLUDED.icon,
+    color = EXCLUDED.color,
+    schema_template_json = EXCLUDED.schema_template_json,
+    is_active = EXCLUDED.is_active,
+    is_published = EXCLUDED.is_published;
 
 INSERT INTO users (
     role_id, username, email, password_hash, full_name, student_code, grade, is_active

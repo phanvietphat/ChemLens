@@ -20,8 +20,43 @@ public sealed class TeachingQuizzesController : ControllerBase
     [HttpGet("templates")]
     public async Task<IActionResult> GetTemplates(CancellationToken cancellationToken)
     {
-        var presets = await _quizService.GetPublishedTemplatesAsync(cancellationToken);
+        var presets = await _quizService.GetTemplatesAsync(cancellationToken);
         return Ok(ApiResponse.Ok(presets));
+    }
+
+    [Authorize(Policy = Permissions.ContentWrite)]
+    [HttpPost("templates")]
+    public async Task<IActionResult> CreateTemplate(
+        [FromBody] GameTemplatePresetRequest request,
+        CancellationToken cancellationToken)
+    {
+        var preset = await _quizService.CreateTemplateAsync(request, cancellationToken);
+        return Ok(ApiResponse.Ok(preset));
+    }
+
+    [Authorize(Policy = Permissions.ContentWrite)]
+    [HttpPut("templates/{id:long}")]
+    public async Task<IActionResult> UpdateTemplate(
+        [FromRoute] long id,
+        [FromBody] GameTemplatePresetRequest request,
+        CancellationToken cancellationToken)
+    {
+        var preset = await _quizService.UpdateTemplateAsync(id, request, cancellationToken);
+        return preset is null
+            ? NotFound(ApiResponse.Fail<object>("Preset not found."))
+            : Ok(ApiResponse.Ok(preset));
+    }
+
+    [Authorize(Policy = Permissions.ContentDelete)]
+    [HttpDelete("templates/{id:long}")]
+    public async Task<IActionResult> DeleteTemplate(
+        [FromRoute] long id,
+        CancellationToken cancellationToken)
+    {
+        var deleted = await _quizService.DeleteTemplateAsync(id, cancellationToken);
+        return deleted
+            ? Ok(ApiResponse.Ok(new { id, deleted = true }))
+            : NotFound(ApiResponse.Fail<object>("Preset not found."));
     }
 
     [Authorize(Policy = Permissions.ContentWrite)]

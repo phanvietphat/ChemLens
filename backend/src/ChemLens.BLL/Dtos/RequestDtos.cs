@@ -34,6 +34,16 @@ public sealed record TopicCreateRequest(
     string? SummaryEn,
     bool IsPublished = false);
 
+public sealed record EntryTypeDefinitionRequest(
+    string Key,
+    string LabelVi,
+    string LabelEn,
+    string? Icon,
+    string? Color,
+    string? SchemaTemplateJson,
+    bool IsActive = true,
+    bool IsPublished = false);
+
 public sealed record LessonCreateRequest(
     long TopicId,
     string TitleVi,
@@ -100,3 +110,12 @@ public sealed record QuizCreateRequest(
     string? FeedbackEn,
     int Points = 1,
     bool IsPublished = false);
+
+public sealed record GameTemplatePresetRequest(
+    string PresetKey,
+    string NameVi,
+    string NameEn,
+    string InteractionType,
+    string ConfigJson,
+    string AnswerJson,
+    bool IsPublished = true);

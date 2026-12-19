@@ -22,6 +22,8 @@ public partial class ChemLensDbContext : DbContext
 
     public virtual DbSet<KnowledgeEntry> KnowledgeEntries { get; set; }
 
+    public virtual DbSet<EntryTypeDefinition> EntryTypeDefinitions { get; set; }
+
     public virtual DbSet<LearningLog> LearningLogs { get; set; }
 
     public virtual DbSet<LearningModule> LearningModules { get; set; }
@@ -56,6 +58,24 @@ public partial class ChemLensDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<EntryTypeDefinition>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("entry_types_pkey");
+            entity.ToTable("entry_types");
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Key).HasMaxLength(64).HasColumnName("key");
+            entity.Property(e => e.LabelVi).HasMaxLength(128).HasColumnName("label_vi");
+            entity.Property(e => e.LabelEn).HasMaxLength(128).HasColumnName("label_en");
+            entity.Property(e => e.Icon).HasMaxLength(64).HasColumnName("icon");
+            entity.Property(e => e.Color).HasMaxLength(32).HasColumnName("color");
+            entity.Property(e => e.SchemaTemplateJson).HasColumnName("schema_template_json").HasColumnType("jsonb");
+            entity.Property(e => e.IsActive).HasDefaultValue(true).HasColumnName("is_active");
+            entity.Property(e => e.IsPublished).HasDefaultValue(false).HasColumnName("is_published");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnName("updated_at");
+            entity.HasIndex(e => e.Key).IsUnique();
+        });
+
         modelBuilder.Entity<AssessmentBatch>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("assessment_batches_pkey");
@@ -730,6 +750,9 @@ public partial class ChemLensDbContext : DbContext
             entity.Property(e => e.IsActive)
                 .HasDefaultValue(true)
                 .HasColumnName("is_active");
+            entity.Property(e => e.TokenVersion)
+                .HasDefaultValue(0L)
+                .HasColumnName("token_version");
             entity.Property(e => e.PasswordHash)
                 .HasMaxLength(255)
                 .HasColumnName("password_hash");
@@ -772,6 +795,9 @@ public partial class ChemLensDbContext : DbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnName("created_at");
             entity.Property(e => e.GrantedByUserId).HasColumnName("granted_by_user_id");
+            entity.Property(e => e.IsGranted)
+                .HasDefaultValue(true)
+                .HasColumnName("is_granted");
 
             entity.HasOne(d => d.GrantedByUser).WithMany(p => p.UserPermissionGrantedByUsers)
                 .HasForeignKey(d => d.GrantedByUserId)

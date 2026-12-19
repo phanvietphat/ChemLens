@@ -28,7 +28,8 @@ public sealed class JwtTokenIssuer : IJwtTokenIssuer
         long userId,
         string username,
         string role,
-        IReadOnlyCollection<string> permissions)
+        IReadOnlyCollection<string> permissions,
+        long tokenVersion)
     {
         var expiresAt = DateTimeOffset.UtcNow.Add(_lifetime);
         var claims = new List<Claim>
@@ -37,7 +38,8 @@ public sealed class JwtTokenIssuer : IJwtTokenIssuer
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(JwtRegisteredClaimNames.UniqueName, username),
             new(ClaimTypes.Role, role),
-            new("role", role)
+            new("role", role),
+            new("token_version", tokenVersion.ToString())
         };
 
         claims.AddRange(permissions.Select(permission => new Claim("permission", permission)));

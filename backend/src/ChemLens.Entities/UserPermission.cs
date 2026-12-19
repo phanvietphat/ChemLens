@@ -11,6 +11,8 @@ public partial class UserPermission
 
     public long? GrantedByUserId { get; set; }
 
+    public bool IsGranted { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public virtual User? GrantedByUser { get; set; }

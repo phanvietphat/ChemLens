@@ -60,7 +60,7 @@ public sealed class AuthService
         await _context.SaveChangesAsync(cancellationToken);
 
         var permissions = await _permissionService.GetEffectivePermissionsAsync(user.Id, cancellationToken);
-        var token = _tokenIssuer.Issue(user.Id, user.Username, Roles.Student, permissions);
+        var token = _tokenIssuer.Issue(user.Id, user.Username, Roles.Student, permissions, user.TokenVersion);
 
         return ApiResponse.Ok(new AuthResult(
             user.Id,
@@ -86,7 +86,7 @@ public sealed class AuthService
             return ApiResponse.Fail<AuthResult>("Invalid username or password.");
 
         var permissions = await _permissionService.GetEffectivePermissionsAsync(user.Id, cancellationToken);
-        var token = _tokenIssuer.Issue(user.Id, user.Username, user.Role.Name, permissions);
+        var token = _tokenIssuer.Issue(user.Id, user.Username, user.Role.Name, permissions, user.TokenVersion);
 
         return ApiResponse.Ok(new AuthResult(
             user.Id,

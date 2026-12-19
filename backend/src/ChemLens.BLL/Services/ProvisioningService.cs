@@ -23,7 +23,7 @@ public sealed class ProvisioningService
         _eventPublisher = eventPublisher;
     }
 
-    public async Task<ApiResponse<User>> ProvisionStudentAsync(
+    public async Task<ApiResponse<UserSummaryDto>> ProvisionStudentAsync(
         long provisionedByUserId,
         ProvisionStudentRequest request,
         CancellationToken cancellationToken = default)
@@ -32,20 +32,20 @@ public sealed class ProvisioningService
             provisionedByUserId,
             Permissions.UsersProvisionStudent,
             cancellationToken))
-            return ApiResponse.Fail<User>("Delegated student provisioning permission is required.");
+            return ApiResponse.Fail<UserSummaryDto>("Delegated student provisioning permission is required.");
 
         var normalizedUsername = request.Username.Trim();
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         if (await _context.Users.AnyAsync(
             u => u.Username == normalizedUsername || u.Email == normalizedEmail,
             cancellationToken))
-            return ApiResponse.Fail<User>("Username or email already exists.");
+            return ApiResponse.Fail<UserSummaryDto>("Username or email already exists.");
 
         var studentRole = await _context.Roles
             .AsNoTracking()
             .FirstOrDefaultAsync(r => r.Name == Roles.Student, cancellationToken);
         if (studentRole is null)
-            return ApiResponse.Fail<User>("Student role is not configured.");
+            return ApiResponse.Fail<UserSummaryDto>("Student role is not configured.");
 
         if (request.BatchId.HasValue)
         {
@@ -53,7 +53,7 @@ public sealed class ProvisioningService
                 batch => batch.Id == request.BatchId.Value && batch.IsActive,
                 cancellationToken);
             if (!batchExists)
-                return ApiResponse.Fail<User>("Assessment batch is invalid or inactive.");
+                return ApiResponse.Fail<UserSummaryDto>("Assessment batch is invalid or inactive.");
         }
 
         var student = new User
@@ -79,6 +79,14 @@ public sealed class ProvisioningService
                 DateTimeOffset.UtcNow),
             cancellationToken);
 
-        return ApiResponse.Ok(student);
+        return ApiResponse.Ok(new UserSummaryDto(
+            student.Id,
+            student.Username,
+            student.Email,
+            student.FullName,
+            student.StudentCode,
+            student.Grade,
+            Roles.Student,
+            student.IsActive));
     }
 }

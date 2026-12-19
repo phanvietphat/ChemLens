@@ -111,6 +111,7 @@ export interface GameTemplatePresetDto {
   nameEn: string;
   interactionType: "mcq" | "matching" | "fill_blank" | "mini_lab";
   configJson: string;
+  answerJson: string;
   isPublished: boolean;
 }
 
