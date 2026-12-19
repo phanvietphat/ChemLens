@@ -16,6 +16,14 @@ public sealed class TeachingTopicsController : ControllerBase
         _topicService = topicService;
 
     [Authorize(Policy = Permissions.ContentWrite)]
+    [HttpGet]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var topics = await _topicService.GetAllAsync(cancellationToken);
+        return Ok(ApiResponse.Ok(topics));
+    }
+
+    [Authorize(Policy = Permissions.ContentWrite)]
     [HttpPost]
     public async Task<IActionResult> Create(
         [FromBody] TopicCreateRequest request,
@@ -36,5 +44,17 @@ public sealed class TeachingTopicsController : ControllerBase
         return topic is null
             ? NotFound(ApiResponse.Fail<object>("Topic not found."))
             : Ok(ApiResponse.Ok(topic));
+    }
+
+    [Authorize(Policy = Permissions.ContentDelete)]
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> Delete(
+        [FromRoute] long id,
+        CancellationToken cancellationToken)
+    {
+        var deleted = await _topicService.DeleteAsync(id, cancellationToken);
+        return deleted
+            ? Ok(ApiResponse.Ok(new { id, deleted = true }))
+            : NotFound(ApiResponse.Fail<object>("Topic not found."));
     }
 }

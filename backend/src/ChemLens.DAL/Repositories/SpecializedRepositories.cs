@@ -200,12 +200,20 @@ public sealed class PermissionRepository : IPermissionRepository
             .SelectMany(u => u.Role.RolePermissions.Select(rp => rp.Permission.Key))
             .ToListAsync(cancellationToken);
 
-        var userPermissions = await _context.UserPermissions.AsNoTracking()
+        var userPermissionStates = await _context.UserPermissions.AsNoTracking()
             .Where(up => up.UserId == userId)
-            .Select(up => up.Permission.Key)
+            .Select(up => new { up.Permission.Key, up.IsGranted })
             .ToListAsync(cancellationToken);
 
-        return rolePermissions.Concat(userPermissions).ToHashSet(StringComparer.Ordinal);
+        var permissions = rolePermissions
+            .Where(permission => userPermissionStates.All(state =>
+                state.Key != permission || state.IsGranted))
+            .Concat(userPermissionStates
+                .Where(state => state.IsGranted)
+                .Select(state => state.Key))
+            .ToHashSet(StringComparer.Ordinal);
+
+        return permissions;
     }
 }
 

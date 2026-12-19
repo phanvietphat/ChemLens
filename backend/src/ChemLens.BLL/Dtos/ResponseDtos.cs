@@ -53,6 +53,7 @@ public sealed record GameTemplatePresetDto(
     string NameEn,
     string InteractionType,
     string ConfigJson,
+    string AnswerJson,
     bool IsPublished);
 
 public sealed record KnowledgeEntryResponseDto(
@@ -91,3 +92,31 @@ public sealed record AssessmentBatchDto(
     long? OwnerUserId,
     bool IsActive,
     DateTime CreatedAt);
+
+public sealed record PermissionDto(
+    long Id,
+    string Key,
+    string? DescriptionVi,
+    string? DescriptionEn);
+
+public sealed record RolePermissionDto(
+    long RoleId,
+    long PermissionId,
+    PermissionDto? Permission);
+
+public sealed record RoleDto(
+    long Id,
+    string Name,
+    string? DescriptionVi,
+    string? DescriptionEn,
+    IReadOnlyList<RolePermissionDto>? RolePermissions);
+
+public sealed record UserSummaryDto(
+    long Id,
+    string Username,
+    string Email,
+    string? FullName,
+    string? StudentCode,
+    int? Grade,
+    string Role,
+    bool IsActive);

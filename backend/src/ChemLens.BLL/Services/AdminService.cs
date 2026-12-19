@@ -1,4 +1,5 @@
 using ChemLens.DAL;
+using ChemLens.BLL.Dtos;
 using ChemLens.Entities;
 using ChemLens.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -8,10 +9,15 @@ namespace ChemLens.BLL.Services;
 public sealed class AdminService
 {
     private readonly ChemLensDbContext _context;
+    private readonly PermissionService _permissionService;
 
-    public AdminService(ChemLensDbContext context) => _context = context;
+    public AdminService(ChemLensDbContext context, PermissionService permissionService)
+    {
+        _context = context;
+        _permissionService = permissionService;
+    }
 
-    public async Task<ApiResponse<User>> CreateStaffAsync(
+    public async Task<ApiResponse<UserSummaryDto>> CreateStaffAsync(
         string username,
         string email,
         string password,
@@ -20,17 +26,17 @@ public sealed class AdminService
         CancellationToken cancellationToken = default)
     {
         if (roleName is not "Teacher" and not "Admin")
-            return ApiResponse.Fail<User>("Staff role must be Teacher or Admin.");
+            return ApiResponse.Fail<UserSummaryDto>("Staff role must be Teacher or Admin.");
 
         if (await _context.Users.AnyAsync(
             u => u.Username == username || u.Email == email,
             cancellationToken))
-            return ApiResponse.Fail<User>("Username or email already exists.");
+            return ApiResponse.Fail<UserSummaryDto>("Username or email already exists.");
 
         var role = await _context.Roles.AsNoTracking()
             .FirstOrDefaultAsync(r => r.Name == roleName, cancellationToken);
         if (role is null)
-            return ApiResponse.Fail<User>("Staff role is not configured.");
+            return ApiResponse.Fail<UserSummaryDto>("Staff role is not configured.");
 
         var user = new User
         {
@@ -43,15 +49,43 @@ public sealed class AdminService
         };
         _context.Users.Add(user);
         await _context.SaveChangesAsync(cancellationToken);
-        return ApiResponse.Ok(user);
+        return ApiResponse.Ok(new UserSummaryDto(
+            user.Id,
+            user.Username,
+            user.Email,
+            user.FullName,
+            user.StudentCode,
+            user.Grade,
+            roleName,
+            user.IsActive));
     }
 
-    public async Task<IReadOnlyList<Role>> GetRolesAsync(
-        CancellationToken cancellationToken = default) =>
-        await _context.Roles.AsNoTracking()
+    public async Task<IReadOnlyList<RoleDto>> GetRolesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var roles = await _context.Roles.AsNoTracking()
             .Include(r => r.RolePermissions)
             .ThenInclude(rp => rp.Permission)
+            .OrderBy(r => r.Name)
             .ToListAsync(cancellationToken);
+
+        return roles.Select(role => new RoleDto(
+            role.Id,
+            role.Name,
+            role.DescriptionVi,
+            role.DescriptionEn,
+            role.RolePermissions.Select(rolePermission => new RolePermissionDto(
+                rolePermission.RoleId,
+                rolePermission.PermissionId,
+                rolePermission.Permission is null
+                    ? null
+                    : new PermissionDto(
+                        rolePermission.Permission.Id,
+                        rolePermission.Permission.Key,
+                        rolePermission.Permission.DescriptionVi,
+                        rolePermission.Permission.DescriptionEn)))
+            .ToList())).ToList();
+    }
 
     public async Task<ApiResponse<bool>> GrantUserPermissionAsync(
         long userId,
@@ -59,19 +93,27 @@ public sealed class AdminService
         long grantedByUserId,
         CancellationToken cancellationToken = default)
     {
-        var exists = await _context.UserPermissions.AnyAsync(
+        var existing = await _context.UserPermissions.FirstOrDefaultAsync(
             up => up.UserId == userId && up.PermissionId == permissionId,
             cancellationToken);
-        if (!exists)
+        if (existing is null)
         {
             _context.UserPermissions.Add(new UserPermission
             {
                 UserId = userId,
                 PermissionId = permissionId,
-                GrantedByUserId = grantedByUserId
+                GrantedByUserId = grantedByUserId,
+                IsGranted = true
             });
-            await _context.SaveChangesAsync(cancellationToken);
         }
+        else
+        {
+            existing.IsGranted = true;
+            existing.GrantedByUserId = grantedByUserId;
+        }
+        await IncrementTokenVersionAsync(userId, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+        await _permissionService.InvalidateAsync(userId, cancellationToken);
         return ApiResponse.Ok(true);
     }
 
@@ -86,9 +128,27 @@ public sealed class AdminService
                 cancellationToken);
         if (grant is not null)
         {
-            _context.UserPermissions.Remove(grant);
-            await _context.SaveChangesAsync(cancellationToken);
+            grant.IsGranted = false;
         }
+        else
+        {
+            _context.UserPermissions.Add(new UserPermission
+            {
+                UserId = userId,
+                PermissionId = permissionId,
+                IsGranted = false
+            });
+        }
+        await IncrementTokenVersionAsync(userId, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+        await _permissionService.InvalidateAsync(userId, cancellationToken);
         return ApiResponse.Ok(true);
+    }
+
+    private async Task IncrementTokenVersionAsync(long userId, CancellationToken cancellationToken)
+    {
+        var user = await _context.Users.FirstOrDefaultAsync(item => item.Id == userId, cancellationToken);
+        if (user is not null)
+            user.TokenVersion++;
     }
 }

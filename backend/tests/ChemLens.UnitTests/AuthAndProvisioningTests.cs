@@ -36,7 +36,7 @@ public sealed class AuthAndProvisioningTests
             .Returns(new HashSet<string>());
         var permissionService = new PermissionService(permissionRepository, cache);
         var tokenIssuer = Substitute.For<IJwtTokenIssuer>();
-        tokenIssuer.Issue(Arg.Any<long>(), Arg.Any<string>(), Roles.Student, Arg.Any<IReadOnlyCollection<string>>())
+        tokenIssuer.Issue(Arg.Any<long>(), Arg.Any<string>(), Roles.Student, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<long>())
             .Returns(new AuthToken("test-token", DateTimeOffset.UtcNow.AddHours(1)));
 
         var service = new AuthService(context, permissionService, tokenIssuer);

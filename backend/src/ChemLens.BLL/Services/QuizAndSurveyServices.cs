@@ -167,7 +167,9 @@ public sealed class QuizService
     {
         var session = request.SessionId.HasValue
             ? await _context.StudentSessions.AsNoTracking()
-                .FirstOrDefaultAsync(s => s.Id == request.SessionId.Value, cancellationToken)
+                .FirstOrDefaultAsync(s =>
+                    s.Id == request.SessionId.Value && s.EndedAt == null,
+                    cancellationToken)
             : null;
 
         if (request.AssessmentStage == "practice")
@@ -217,7 +219,7 @@ public sealed class QuizService
 
         var attempt = new QuizAttempt
         {
-            SessionId = request.SessionId,
+            SessionId = session?.Id,
             UserId = userId,
             BatchId = userId is null
                 ? null
@@ -334,7 +336,80 @@ public sealed class QuizService
             p.NameEn,
             p.InteractionType,
             p.ConfigJson,
+            p.AnswerJson,
             p.IsPublished)).ToList();
+    }
+
+    public async Task<IReadOnlyList<GameTemplatePresetDto>> GetTemplatesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var presets = await _context.GameTemplatePresets.AsNoTracking()
+            .OrderBy(p => p.PresetKey)
+            .ToListAsync(cancellationToken);
+        return presets.Select(p => new GameTemplatePresetDto(
+            p.Id, p.PresetKey, p.NameVi, p.NameEn, p.InteractionType,
+            p.ConfigJson, p.AnswerJson, p.IsPublished)).ToList();
+    }
+
+    public async Task<GameTemplatePresetDto?> GetTemplateAsync(
+        long id,
+        CancellationToken cancellationToken = default)
+    {
+        var preset = await _context.GameTemplatePresets.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+        return preset is null ? null : new GameTemplatePresetDto(
+            preset.Id, preset.PresetKey, preset.NameVi, preset.NameEn, preset.InteractionType,
+            preset.ConfigJson, preset.AnswerJson, preset.IsPublished);
+    }
+
+    public async Task<GameTemplatePresetDto> CreateTemplateAsync(
+        GameTemplatePresetRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var preset = new GameTemplatePreset
+        {
+            PresetKey = request.PresetKey.Trim(),
+            NameVi = request.NameVi.Trim(),
+            NameEn = request.NameEn.Trim(),
+            InteractionType = request.InteractionType.Trim(),
+            ConfigJson = request.ConfigJson,
+            AnswerJson = request.AnswerJson,
+            IsPublished = request.IsPublished
+        };
+        _context.GameTemplatePresets.Add(preset);
+        await _context.SaveChangesAsync(cancellationToken);
+        return (await GetTemplateAsync(preset.Id, cancellationToken))!;
+    }
+
+    public async Task<GameTemplatePresetDto?> UpdateTemplateAsync(
+        long id,
+        GameTemplatePresetRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var preset = await _context.GameTemplatePresets
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+        if (preset is null) return null;
+        preset.PresetKey = request.PresetKey.Trim();
+        preset.NameVi = request.NameVi.Trim();
+        preset.NameEn = request.NameEn.Trim();
+        preset.InteractionType = request.InteractionType.Trim();
+        preset.ConfigJson = request.ConfigJson;
+        preset.AnswerJson = request.AnswerJson;
+        preset.IsPublished = request.IsPublished;
+        await _context.SaveChangesAsync(cancellationToken);
+        return await GetTemplateAsync(id, cancellationToken);
+    }
+
+    public async Task<bool> DeleteTemplateAsync(
+        long id,
+        CancellationToken cancellationToken = default)
+    {
+        var preset = await _context.GameTemplatePresets
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+        if (preset is null) return false;
+        _context.GameTemplatePresets.Remove(preset);
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public async Task<IReadOnlyList<QuizResponseDto>> GetPublishedAsync(

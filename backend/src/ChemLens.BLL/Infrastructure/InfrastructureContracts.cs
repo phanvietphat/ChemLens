@@ -25,7 +25,8 @@ public interface IJwtTokenIssuer
         long userId,
         string username,
         string role,
-        IReadOnlyCollection<string> permissions);
+        IReadOnlyCollection<string> permissions,
+        long tokenVersion);
 }
 
 public sealed record AuthToken(
