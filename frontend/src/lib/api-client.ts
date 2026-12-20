@@ -47,6 +47,17 @@ export async function apiRequest<T>(
 
     const payload = (await response.json()) as ApiResponse<T>;
     if (!response.ok) {
+      if (typeof window !== "undefined" && (response.status === 401 || response.status === 403)) {
+        window.dispatchEvent(new CustomEvent(
+          response.status === 401 ? "chemlens:unauthorized" : "chemlens:forbidden",
+          { detail: { status: response.status, path } },
+        ));
+      }
+      if (typeof window !== "undefined" && response.status === 404) {
+        window.dispatchEvent(new CustomEvent("chemlens:not-found", {
+          detail: { status: response.status, path },
+        }));
+      }
       return {
         ...payload,
         success: false,

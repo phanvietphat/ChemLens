@@ -96,4 +96,23 @@ public sealed class AuthService
             token.AccessToken,
             token.ExpiresAt));
     }
+
+    public async Task<ApiResponse<AuthProfile>> GetProfileAsync(
+        long userId,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _context.Users
+            .Include(item => item.Role)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == userId && item.IsActive, cancellationToken);
+        if (user is null)
+            return ApiResponse.Fail<AuthProfile>("User is unavailable.");
+
+        var permissions = await _permissionService.GetEffectivePermissionsAsync(userId, cancellationToken);
+        return ApiResponse.Ok(new AuthProfile(
+            user.Id,
+            user.Username,
+            user.Role.Name,
+            permissions.ToList()));
+    }
 }

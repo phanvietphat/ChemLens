@@ -3,6 +3,23 @@ import { apiRequest } from "@/lib/api-client";
 
 export const AUTH_STORAGE_KEY = "chemlens_auth";
 export const SESSION_STORAGE_KEY = "chemlens_session";
+export const AUTH_CONTEXT_COOKIE = "chemlens_auth_context";
+
+export function syncAuthContextCookie(user: AuthUser | null): void {
+  if (typeof document === "undefined") return;
+  if (!user) {
+    document.cookie = `${AUTH_CONTEXT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+    return;
+  }
+  const bytes = new TextEncoder().encode(JSON.stringify({
+    role: user.role,
+    permissions: user.permissions,
+  }));
+  let binary = "";
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  document.cookie =
+    `${AUTH_CONTEXT_COOKIE}=${btoa(binary)}; Path=/; Max-Age=86400; SameSite=Lax`;
+}
 
 export function hasPermission(
   user: AuthUser | null,
@@ -31,8 +48,10 @@ export function saveStoredAuth(user: AuthUser | null): void {
   if (typeof window === "undefined") return;
   if (user) {
     window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+    syncAuthContextCookie(user);
   } else {
     window.localStorage.removeItem(AUTH_STORAGE_KEY);
+    syncAuthContextCookie(null);
   }
 }
 

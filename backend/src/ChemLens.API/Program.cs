@@ -167,6 +167,7 @@ builder.Services.AddScoped<AnalyticsService>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<BatchService>();
 builder.Services.AddScoped<TeachingManagementService>();
+builder.Services.AddHttpClient<TranslationService>();
 builder.Services.AddScoped<ILessonRepository, LessonRepository>();
 builder.Services.AddScoped<IKnowledgeEntryRepository, KnowledgeEntryRepository>();
 builder.Services.AddScoped<IQuizRepository, QuizRepository>();
@@ -221,12 +222,14 @@ var app = builder.Build();
 
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseCors("ChemLensFrontend");
+app.UseStaticFiles();
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
     options.SwaggerEndpoint("/swagger/v1/swagger.json", "ChemLens API v1");
     options.RoutePrefix = "swagger";
 });
+app.UseMiddleware<MaskedForbiddenMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

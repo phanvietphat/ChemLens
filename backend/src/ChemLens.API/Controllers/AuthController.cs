@@ -2,6 +2,7 @@ using ChemLens.BLL.Dtos;
 using ChemLens.BLL.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace ChemLens.API.Controllers;
 
@@ -30,6 +31,18 @@ public sealed class AuthController : ControllerBase
         CancellationToken cancellationToken)
     {
         var response = await _authService.LoginAsync(request, cancellationToken);
+        return response.Success ? Ok(response) : Unauthorized(response);
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<IActionResult> Me(CancellationToken cancellationToken)
+    {
+        var subject = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!long.TryParse(subject, out var userId))
+            return Unauthorized();
+
+        var response = await _authService.GetProfileAsync(userId, cancellationToken);
         return response.Success ? Ok(response) : Unauthorized(response);
     }
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BarChart3,
   BookOpen,
@@ -32,12 +32,25 @@ const links = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { language, role, user } = useApp();
-  const [collapsed, setCollapsed] = useState(() =>
-    typeof window !== "undefined" &&
-    localStorage.getItem("chemlens-dashboard-collapsed") === "true",
-  );
+  const {
+    authReady,
+    language: storedLanguage,
+    role: storedRole,
+    user: storedUser,
+  } = useApp();
+  const language = authReady ? storedLanguage : "bilingual";
+  const role = authReady ? storedRole : "Guest";
+  const user = authReady ? storedUser : null;
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setCollapsed(
+        window.localStorage.getItem("chemlens-dashboard-collapsed") === "true",
+      );
+    });
+  }, []);
 
   function toggleCollapsed() {
     setCollapsed((current) => {

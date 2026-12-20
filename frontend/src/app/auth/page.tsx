@@ -1,13 +1,14 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiRequest } from "@/lib/api-client";
 import { useApp } from "@/components/providers/AppProvider";
 import type { AuthUser, LoginRequest, RegisterRequest } from "@/types/chemlens";
 
 export default function AuthPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { setUser } = useApp();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [message, setMessage] = useState("");
@@ -30,7 +31,7 @@ export default function AuthPage() {
       });
       if (response.success && response.data) {
         setUser(response.data);
-        router.push("/");
+        router.push(searchParams.get("next") || "/");
       } else {
         setMessage(response.message ?? "Đăng nhập không thành công / Sign-in failed.");
       }
@@ -48,7 +49,7 @@ export default function AuthPage() {
       });
       if (response.success && response.data) {
         setUser(response.data);
-        router.push("/");
+        router.push(searchParams.get("next") || "/");
       } else {
         setMessage(response.message ?? "Đăng ký không thành công / Registration failed.");
       }

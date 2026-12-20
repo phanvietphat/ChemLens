@@ -77,6 +77,13 @@ export interface MediaJson {
   keyTimestamps?: MediaTimestampJson[] | null;
 }
 
+export interface MediaUploadResponse {
+  url: string;
+  fileName: string;
+  contentType: string;
+  size: number;
+}
+
 export type ContentBlockType =
   | "heading"
   | "paragraph"
@@ -213,6 +220,13 @@ export interface AuthUser {
   permissions: string[];
   accessToken: string;
   expiresAt: string;
+}
+
+export interface AuthProfile {
+  userId: number;
+  username: string;
+  role: RoleCode;
+  permissions: string[];
 }
 
 export interface RegisterRequest {
