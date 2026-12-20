@@ -31,7 +31,17 @@ const primaryLinks = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { language, setLanguage, role, user, logout } = useApp();
+  const {
+    authReady,
+    language: storedLanguage,
+    setLanguage,
+    role: storedRole,
+    user: storedUser,
+    logout,
+  } = useApp();
+  const language = authReady ? storedLanguage : "bilingual";
+  const role = authReady ? storedRole : "Guest";
+  const user = authReady ? storedUser : null;
 
   const visibleLinks = primaryLinks.filter((link) => {
     if (link.href === "/analytics" && role === "Guest") return true;
@@ -159,19 +169,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
             {teachingVisible && (
-              <Link href="/teaching" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+              <Link href="/dashboard" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
                 <Sparkles className="size-3.5" />
-                {language === "en" ? "Teaching" : "Biên soạn"}
+                {language === "en" ? "Dashboard" : "Bảng điều khiển"}
               </Link>
             )}
             {studentProvisionVisible && (
-              <Link href="/teaching/provision-students" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+              <Link href="/dashboard/users" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
                 <Users className="size-3.5" />
                 {language === "en" ? "Provision" : "Cấp tài khoản"}
               </Link>
             )}
             {adminVisible && (
-              <Link href="/teaching/admin" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
+              <Link href="/dashboard/users" className="flex min-w-max items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600">
                 <ShieldCheck className="size-3.5" />
                 {language === "en" ? "Administration" : "Quản trị"}
               </Link>
@@ -180,7 +190,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {(studentVisible || teachingVisible || studentProvisionVisible || adminVisible) && (
+      {pathname !== "/" &&
+        (studentVisible || teachingVisible || studentProvisionVisible || adminVisible) && (
         <aside className="fixed bottom-4 left-4 z-30 hidden lg:block">
           <div className="flex flex-col gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
             {studentVisible && (
@@ -190,26 +201,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             )}
             {teachingVisible && (
-              <Link href="/teaching" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+              <Link href="/dashboard" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
                 <Sparkles className="size-4 text-violet-600" />
-                Teaching studio
+                Dashboard
               </Link>
             )}
             {studentProvisionVisible && (
-              <Link href="/teaching/provision-students" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+              <Link href="/dashboard/users" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
                 <Users className="size-4 text-sky-600" />
                 Provision students
               </Link>
             )}
             {adminVisible && (
-              <Link href="/teaching/admin" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+              <Link href="/dashboard/users" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
                 <ShieldCheck className="size-4 text-amber-600" />
                 Administration
               </Link>
             )}
+            {(role === "Teacher" || role === "Admin") && (
+              <Link href="/?view=home" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                <BookOpen className="size-4 text-emerald-600" />
+                View Learner Homepage
+              </Link>
+            )}
           </div>
         </aside>
-      )}
+        )}
 
       <main>{children}</main>
     </div>

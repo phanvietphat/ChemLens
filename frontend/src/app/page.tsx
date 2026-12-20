@@ -1,47 +1,114 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useApp } from "@/components/providers/AppProvider";
+import {
+  showHomepageSection,
+  type HomepageSection,
+} from "@/lib/homepageVisibility";
+
+const section = {
+  margin: "0 auto",
+  maxWidth: "80rem",
+  padding: "3rem 1rem",
+} as const;
+
+const card = {
+  overflow: "hidden",
+  borderRadius: "1.5rem",
+  background: "#020617",
+  color: "#fff",
+} as const;
 
 export default function Home() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { authReady, role, user } = useApp();
+  const staffPreview =
+    searchParams.get("view") === "home" ||
+    searchParams.get("preview") === "1" ||
+    searchParams.get("staff_preview") === "1";
+  const dashboardOnlySections: HomepageSection[] = [
+    "dashboardCrud",
+    "batchProvisioning",
+    "analyticsCards",
+    "permissionWidgets",
+  ];
+  const visibleDashboardSections = dashboardOnlySections.filter(
+    showHomepageSection,
+  );
+
+  useEffect(() => {
+    if (!authReady || staffPreview) return;
+    if (role === "Teacher" || role === "Admin") {
+      router.replace("/dashboard");
+    }
+  }, [authReady, role, router, staffPreview]);
+
+  if (!authReady) {
+    return <main style={{ minHeight: "20rem" }} />;
+  }
+
+  if ((role === "Teacher" || role === "Admin") && !staffPreview) {
+    return <main style={{ minHeight: "20rem" }} />;
+  }
+
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 lg:px-6 lg:py-16">
-      <div className="overflow-hidden rounded-3xl bg-slate-950 text-white">
-        <div className="grid items-center gap-8 px-6 py-10 md:grid-cols-[1.2fr_.8fr] md:px-10 lg:px-14">
-          <div>
-            <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-emerald-300">
-              Hóa học trực quan / Visual chemistry
-            </p>
-            <h1 className="max-w-2xl text-4xl font-bold leading-tight md:text-5xl">
-              Hiểu phản ứng hóa học bằng hình ảnh
-              <span className="mt-2 block text-slate-300">Understand chemistry through visuals</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-slate-300">
-              So sánh Việt - Anh, mô phỏng từng bước và thuật ngữ tương tác giúp hóa học trở nên trực quan.
-              <span className="block text-slate-400">Bilingual explanations, step-by-step scenes, and interactive terms make chemistry easier to grasp.</span>
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/lessons" className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400">
-                Bắt đầu học / Start learning
-              </Link>
-              <Link href="/entries" className="rounded-xl border border-slate-700 px-5 py-3 text-sm font-bold text-white hover:bg-slate-900">
-                Tra cứu thuật ngữ / Browse terms
-              </Link>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Cộng hưởng</span>
-              <span className="rounded-full bg-amber-400/15 px-2 py-1 text-xs font-bold text-amber-300">C=C</span>
-            </div>
-            <div className="grid grid-cols-3 gap-3 text-center">
-              {["C2H4", "Br2", "C2H4Br2"].map((formula, index) => (
-                <div key={formula} className="rounded-xl bg-slate-950 px-2 py-8">
-                  <span className="text-lg font-bold">{formula}</span>
-                  <span className="mt-2 block text-xs text-slate-500">{["Alkene", "Bromine", "Product"][index]}</span>
-                </div>
-              ))}
+    <main>
+      <section style={section}>
+        <div style={card}>
+          <div
+            style={{
+              display: "grid",
+              gap: "2rem",
+              alignItems: "center",
+              padding: "2.5rem 1.5rem",
+            }}
+          >
+            <div>
+              <p style={{ marginBottom: ".75rem", fontSize: ".875rem", fontWeight: 700, letterSpacing: ".2em", color: "#6ee7b7" }}>
+                Hóa học trực quan / Visual chemistry
+              </p>
+              <h1 style={{ maxWidth: "42rem", fontSize: "2.5rem", lineHeight: 1.1 }}>
+                Hiểu phản ứng hóa học bằng hình ảnh
+                <span style={{ display: "block", marginTop: ".5rem", color: "#cbd5e1", fontSize: ".8em" }}>
+                  Understand chemistry through visuals
+                </span>
+              </h1>
+              <p style={{ maxWidth: "48rem", marginTop: "1.25rem", lineHeight: 1.75, color: "#cbd5e1" }}>
+                So sánh Việt - Anh, mô phỏng từng bước và thuật ngữ tương tác giúp hóa học trở nên trực quan.
+                <span style={{ display: "block", color: "#94a3b8" }}>
+                  Bilingual explanations, step-by-step scenes, and interactive terms make chemistry easier to grasp.
+                </span>
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: ".75rem", marginTop: "2rem" }}>
+                <Link href="/lessons" style={{ borderRadius: ".75rem", background: "#10b981", padding: ".75rem 1.25rem", color: "#020617", fontWeight: 700, textDecoration: "none" }}>
+                  Bắt đầu học / Start learning
+                </Link>
+                <Link href="/entries" style={{ borderRadius: ".75rem", border: "1px solid #334155", padding: ".75rem 1.25rem", color: "#fff", fontWeight: 700, textDecoration: "none" }}>
+                  Tra cứu thuật ngữ / Browse terms
+                </Link>
+                {role === "Student" && (
+                  <Link href="/students/me/progress" style={{ borderRadius: ".75rem", border: "1px solid #34d399", padding: ".75rem 1.25rem", color: "#6ee7b7", fontWeight: 700, textDecoration: "none" }}>
+                    Tiến độ của tôi / My progress
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+        {(role === "Teacher" || role === "Admin") && staffPreview && (
+          <p style={{ marginTop: "1rem", color: "#64748b", fontSize: ".875rem" }}>
+            Staff homepage preview. Dashboard-only controls are intentionally not rendered here.
+            {user ? " Live account permissions remain active." : ""}
+          </p>
+        )}
+        {visibleDashboardSections.map((dashboardSection) => (
+          <div key={dashboardSection} />
+        ))}
+      </section>
+    </main>
   );
 }

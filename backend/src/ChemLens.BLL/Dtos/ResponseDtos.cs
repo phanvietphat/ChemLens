@@ -8,6 +8,12 @@ public sealed record AuthResult(
     string AccessToken,
     DateTimeOffset ExpiresAt);
 
+public sealed record AuthProfile(
+    long UserId,
+    string Username,
+    string Role,
+    IReadOnlyList<string> Permissions);
+
 public sealed record QuizResponseDto(
     long Id,
     long? LessonId,
